@@ -1,69 +1,26 @@
-name: Build ALOHA-V2 APK
+name: Build Android APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout codice
-        uses: actions/checkout@v5
-
-      - name: Estrai AlohaV2.zip (se presente)
-        run: |
-          if [ -f "AlohaV2.zip" ]; then
-            unzip -o -q AlohaV2.zip
-            if [ ! -f "gradlew" ] && [ ! -f "build.gradle.kts" ] && [ ! -f "build.gradle" ]; then
-              SUBDIR=$(find . -mindepth 1 -maxdepth 1 -type d ! -name ".git" ! -name ".github" | head -n 1)
-              if [ -n "$SUBDIR" ]; then
-                mv "$SUBDIR"/* "$SUBDIR"/.[!.]* . 2>/dev/null || true
-              fi
-            fi
-          fi
-
-      - name: Fix Lifecycle e ViewTree
-        run: |
-          if [ -f "app/build.gradle.kts" ] && ! grep -q "lifecycle-runtime-ktx" "app/build.gradle.kts"; then
-            cat << 'EOF' >> app/build.gradle.kts
-
-          dependencies {
-              implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-              implementation("androidx.savedstate:savedstate-ktx:1.2.1")
-          }
-          EOF
-          fi
-
-          FILE="app/src/main/java/dev/lockmedia/ioslock/OverlayAccessibilityService.kt"
-          if [ -f "$FILE" ]; then
-            sed -i 's/import androidx.lifecycle.ViewTreeLifecycleOwner/import androidx.lifecycle.setViewTreeLifecycleOwner/g' "$FILE"
-            sed -i 's/import androidx.savedstate.ViewTreeSavedStateRegistryOwner/import androidx.savedstate.setViewTreeSavedStateRegistryOwner/g' "$FILE"
-            sed -i -E 's/ViewTreeLifecycleOwner\.set\(([^,]+),\s*([^)]+)\)/\1.setViewTreeLifecycleOwner(\2)/g' "$FILE"
-            sed -i -E 's/ViewTreeSavedStateRegistryOwner\.set\(([^,]+),\s*([^)]+)\)/\1.setViewTreeSavedStateRegistryOwner(\2)/g' "$FILE"
-          fi
-
-      - name: Imposta JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Prepara Gradle
-        run: |
-          if [ ! -f "gradlew" ]; then
-            gradle wrapper
-          fi
-          chmod +x gradlew
-
-      - name: Compila APK
-        run: ./gradlew assembleDebug --stacktrace
-
-      - name: Carica APK pronto
-        uses: actions/upload-artifact@v5
-        with:
-          name: LockMedia-debug
-          path: app/build/outputs/apk/debug/*.apk
-          
+    - uses: actions/checkout@v4
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+    - name: Grant execute permission for gradlew
+      run: chmod +x gradlew
+    - name: Build with Gradle
+      run: ./gradlew assembleDebug
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: AlohaV2-APK
+        path: app/build/outputs/apk/debug/app-debug.apk
