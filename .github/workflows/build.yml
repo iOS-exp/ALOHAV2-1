@@ -1,4 +1,4 @@
-name: Build LockMedia APK
+name: Build ALOHA-V2 APK
 
 on:
   push:
@@ -13,10 +13,10 @@ jobs:
       - name: Checkout codice
         uses: actions/checkout@v5
 
-      - name: Estrai LockMedia.zip (se presente)
+      - name: Estrai AlohaV2.zip (se presente)
         run: |
-          if [ -f "LockMedia.zip" ]; then
-            unzip -o -q LockMedia.zip
+          if [ -f "AlohaV2.zip" ]; then
+            unzip -o -q AlohaV2.zip
             if [ ! -f "gradlew" ] && [ ! -f "build.gradle.kts" ] && [ ! -f "build.gradle" ]; then
               SUBDIR=$(find . -mindepth 1 -maxdepth 1 -type d ! -name ".git" ! -name ".github" | head -n 1)
               if [ -n "$SUBDIR" ]; then
